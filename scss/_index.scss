@@ -1,0 +1,5 @@
+// Public API: @use "@pavelfedorov/react-shared/scss" as * with ($breakpoints: (…));
+// Mixins: responsive, hover-fine-pointer, reduced-motion. Functions: fluid.
+@forward "breakpoints";
+@forward "mixins";
+@forward "functions";

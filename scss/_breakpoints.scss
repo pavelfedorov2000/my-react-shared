@@ -1,0 +1,9 @@
+@use "sass:map";
+
+// Breakpoints (mobile-first, min-width) by key. Configure per project:
+// @use "@pavelfedorov/react-shared/scss" as * with ($breakpoints: (sm: 768px, lg: 1440px, xxl: 1920px));
+$breakpoints: (
+  sm: 768px,
+  lg: 1440px,
+  xxl: 1920px,
+) !default;

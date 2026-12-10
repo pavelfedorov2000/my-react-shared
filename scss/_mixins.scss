@@ -1,0 +1,124 @@
+@use "sass:list";
+@use "sass:map";
+@use "sass:meta";
+@use "breakpoints" as *;
+
+// Sets a property per breakpoint (mobile-first, min-width).
+// Values by position: the first is the default, the next ones follow $breakpoints in their order
+// (default, sm, lg, xxl with the default config); `null` skips a breakpoint. Or a map by keys: (default: …, lg: …).
+//
+// @example
+// .test {
+//   @include responsive(font-size, (10px, 20px));
+//   @include responsive(font-size, (10px, null, null, 30px));
+// }
+@mixin responsive($propName, $values, $customConfig: ()) {
+  $defaultConfig: (
+    skipFirst: false,
+    skipLast: false,
+    hideEmpty: false,
+  );
+
+  $config: $defaultConfig;
+
+  @if meta.type-of($customConfig) == "map" {
+    $config: map.merge($defaultConfig, $customConfig);
+  }
+
+  $isValuesByKeys: false;
+
+  @if meta.type-of($values) == "map" {
+    $isValuesByKeys: true;
+  }
+
+  $className: "&";
+  $isSkipFirst: map.get($config, "skipFirst");
+  $isSkipLast: map.get($config, "skipLast");
+
+  @if $isSkipFirst or $isSkipLast {
+    $className: $className + ":not(";
+
+    @if $isSkipFirst {
+      $className: $className + "&:first-child";
+    }
+
+    @if $isSkipLast {
+      @if ($isSkipFirst) {
+        $className: $className + ", ";
+      }
+
+      $className: $className + "&:last-child";
+    }
+
+    $className: $className + ")";
+  }
+
+  #{$className} {
+    @if ($isValuesByKeys) {
+      #{$propName}: map.get($values, default);
+
+      @each $bpKey, $valueByKey in $values {
+        $bpByKey: map.get($breakpoints, $bpKey);
+
+        @if $bpByKey and $valueByKey {
+          @media (min-width: $bpByKey) {
+            #{$propName}: $valueByKey;
+          }
+        }
+      }
+    } @else {
+      #{$propName}: list.nth($values, 1);
+
+      @for $idx from 2 through list.length($values) {
+        @if ($idx <= list.length($breakpoints) + 1) {
+          $bp: list.nth(map.values($breakpoints), $idx - 1);
+          $value: list.nth($values, $idx);
+
+          @if ($value) {
+            @media (min-width: $bp) {
+              #{$propName}: $value;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  @if (map.get($config, "hideEmpty")) {
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+// Hover styles only for devices with a precise pointer (mouse, trackpad):
+// on touch screens a tap would leave the :hover state "stuck" until the next tap elsewhere.
+// $modifier is appended to &:hover, e.g. ":not(:disabled)". Nested rules work: `.block:hover .block__img`.
+//
+// @example
+// .link {
+//   @include hover-fine-pointer {
+//     color: var(--color-accent);
+//   }
+// }
+@mixin hover-fine-pointer($modifier: "") {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover#{$modifier} {
+      @content;
+    }
+  }
+}
+
+// The user asked the system to minimize animations: drop motion (zoom, slides), keep the end state.
+//
+// @example
+// :root {
+//   @include reduced-motion {
+//     --zoom-image-scale: 1;
+//   }
+// }
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
